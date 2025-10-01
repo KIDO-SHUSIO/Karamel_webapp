@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>สมัครชุมนุม (นักเรียน)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Itim&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0; font-family: 'Itim', cursive;
+      background: linear-gradient(135deg, #ACB6E5, #74ebd5);
+      min-height: 100vh; padding: 0;
+    }
+    .container {
+      max-width: 900px; margin: 40px auto; background: #fff;
+      border-radius: 18px; box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      padding: 32px 28px;
+    }
+    h1 { text-align: center; color: #333; margin-bottom: 32px; }
+    .club-list {
+      display: flex; flex-wrap: wrap; gap: 24px; justify-content: center;
+    }
+    .club-card {
+      background: #f9f9f9; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      padding: 24px 18px; width: 270px; display: flex; flex-direction: column; align-items: flex-start;
+    }
+    .club-card h2 { margin: 0 0 8px 0; color: #1976D2; font-size: 22px; }
+    .club-card p { margin: 0 0 8px 0; color: #444; }
+    .club-card .limit { color: #888; font-size: 15px; margin-bottom: 12px; }
+    .club-card button {
+      background: #2196F3; color: #fff; border: none; border-radius: 8px;
+      padding: 10px 0; width: 100%; font-size: 16px; cursor: pointer;
+      margin-top: 8px;
+    }
+    .club-card button:hover { background: #1976D2; }
+    /* Popup */
+    .popup-bg {
+      display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.25); justify-content: center; align-items: center; z-index: 10;
+    }
+    .popup {
+      background: #fff; border-radius: 14px; padding: 32px 28px; min-width: 320px; max-width: 90vw;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+      position: relative;
+    }
+    .popup h2 { margin-top: 0; }
+    .popup label { display: block; margin-bottom: 6px; font-weight: bold; color: #555; }
+    .popup input {
+      width: 100%; padding: 10px; border-radius: 8px;
+      border: 1px solid #ccc; margin-bottom: 14px;
+      font-family: 'Itim', cursive;
+    }
+    .popup button[type="submit"] {
+      background: #388e3c; color: #fff; font-size: 16px;
+      border: none; border-radius: 8px; padding: 10px 0; width: 100%;
+      cursor: pointer;
+    }
+    .popup button[type="submit"]:hover { background: #2e7031; }
+    .popup .close-btn {
+      position: absolute; top: 10px; right: 16px; background: none; border: none;
+      font-size: 22px; color: #888; cursor: pointer;
+    }
+    #msg { margin-top: 16px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+      <div style="text-align:center; margin-bottom:20px;">
+    <img src="https://image2url.com/images/1759080347158-cdd8e5b6-c5ee-4ab0-aa72-6cff6d590868.png" alt="Club Logo" style="max-width:120px; border-radius:12px;" />
+  </div>
+    <h1>สมัครชุมนุม</h1>
+    <div class="club-list" id="clubList">
+      <!-- รายการชุมนุมจะแสดงที่นี่ -->
+    </div>
+    <div id="msg"></div>
+  </div>
+
+  <!-- Popup สมัคร -->
+  <div class="popup-bg" id="popupBg">
+    <div class="popup">
+      <button class="close-btn" id="closePopup">&times;</button>
+      <h2 id="popupClubName"></h2>
+      <form id="registerForm">
+        <label for="fullname">ชื่อ-นามสกุล</label>
+        <input type="text" id="fullname" name="fullname" required />
+
+        <label for="idnumber">เลขประจำตัวนักเรียน</label>
+        <input type="text" id="idnumber" name="idnumber" required />
+
+        <label for="class">ชั้น</label>
+        <input type="text" id="class" name="class" placeholder="เช่น ม.3/2" required />
+
+        <label for="number">เลขที่</label>
+        <input type="text" id="number" name="number" placeholder="เช่น 15" required />
+
+        <button type="submit">ยืนยันสมัคร</button>
+      </form>
+      <div id="popupMsg" style="margin-top:10px; text-align:center;"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, getDocs, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCmDBt1LJLWUEljGQVjYcaJ5FJRm9pcM_k",
+      authDomain: "wedappis.firebaseapp.com",
+      databaseURL: "https://wedappis-default-rtdb.firebaseio.com",
+      projectId: "wedappis",
+      storageBucket: "wedappis.appspot.com",
+      messagingSenderId: "838403173250",
+      appId: "1:838403173250:web:1f5fc5786c6c1104c4bd9b",
+      measurementId: "G-F73HSEZBBW"
+    };
+
+    // Init Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // โหลดรายชื่อชุมนุม
+    const clubListDiv = document.getElementById("clubList");
+    let clubs = [];
+    async function loadClubs() {
+      clubListDiv.innerHTML = "กำลังโหลด...";
+      clubs = [];
+      const querySnapshot = await getDocs(collection(db, "clubs"));
+      clubListDiv.innerHTML = "";
+      querySnapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        clubs.push({ id: docSnap.id, ...data });
+        const card = document.createElement("div");
+        card.className = "club-card";
+        card.innerHTML = `
+          <h2>${data.clubname}</h2>
+          <p>${data.clubdesc}</p>
+          <div class="limit">จำนวนสมาชิกสูงสุด: ${data.clublimit} คน</div>
+          <button data-id="${docSnap.id}">สมัคร</button>
+        `;
+        card.querySelector("button").onclick = () => openPopup(docSnap.id);
+        clubListDiv.appendChild(card);
+      });
+      if (clubs.length === 0) {
+        clubListDiv.innerHTML = "<div>ยังไม่มีชุมนุมในระบบ</div>";
+      }
+    }
+    loadClubs();
+
+    // Popup logic
+    const popupBg = document.getElementById("popupBg");
+    const closePopupBtn = document.getElementById("closePopup");
+    const popupClubName = document.getElementById("popupClubName");
+    const registerForm = document.getElementById("registerForm");
+    const popupMsg = document.getElementById("popupMsg");
+    let currentClubId = null;
+
+    function openPopup(clubId) {
+      const club = clubs.find(c => c.id === clubId);
+      if (!club) return;
+      popupClubName.textContent = club.clubname;
+      currentClubId = clubId;
+      registerForm.reset();
+      popupMsg.textContent = "";
+      popupBg.style.display = "flex";
+    }
+    closePopupBtn.onclick = () => {
+      popupBg.style.display = "none";
+    };
+    window.onclick = (e) => {
+      if (e.target === popupBg) popupBg.style.display = "none";
+    };
+
+    // สมัครชุมนุม
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      popupMsg.textContent = "";
+      const fullname = document.getElementById("fullname").value.trim();
+      const idnumber = document.getElementById("idnumber").value.trim();
+      const className = document.getElementById("class").value.trim();
+      const number = document.getElementById("number").value.trim();
+
+      if (!currentClubId) {
+        popupMsg.style.color = "#d32f2f";
+        popupMsg.textContent = "เกิดข้อผิดพลาด ไม่พบชุมนุม";
+        return;
+      }
+
+      try {
+        await addDoc(collection(db, "club_registers"), {
+          fullname,
+          idnumber,
+          class: className,
+          number,
+          clubId: currentClubId,
+          createdAt: new Date()
+        });
+        popupMsg.style.color = "#388e3c";
+        popupMsg.textContent = "สมัครชุมนุมสำเร็จ!";
+        setTimeout(() => {
+          popupBg.style.display = "none";
+        }, 1200);
+      } catch (err) {
+        popupMsg.style.color = "#d32f2f";
+        popupMsg.textContent = "เกิดข้อผิดพลาด: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
